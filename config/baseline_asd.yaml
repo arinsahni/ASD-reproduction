@@ -1,0 +1,149 @@
+---
+seed:
+  seed: 100
+  deterministic: False
+  benchmark: True
+
+dataset_dir: ./datasets/cifar-10-batches-py
+num_classes: 10
+
+saved_dir: ./saved_data
+storage_dir: ./storage
+
+# CUDA prefetching disabled for Apple MPS.
+prefetch: False
+
+transform:
+  pre: null
+
+  train:
+    primary:
+      random_crop:
+        size: 32
+        padding: 4
+        padding_mode: reflect
+
+      random_horizontal_flip:
+        p: 0.5
+
+    remaining:
+      to_tensor: True
+
+      normalize:
+        mean: [0.4914, 0.4822, 0.4465]
+        std: [0.2023, 0.1994, 0.2010]
+
+  test:
+    primary: null
+
+    remaining:
+      to_tensor: True
+
+      normalize:
+        mean: [0.4914, 0.4822, 0.4465]
+        std: [0.2023, 0.1994, 0.2010]
+
+
+backdoor:
+  poison_ratio: 0.05
+  target_label: 3
+
+  badnets:
+    trigger_path: ./data/trigger/cifar_1.png
+
+
+loader:
+  batch_size: 128
+
+  # Single-process DataLoader for macOS multiprocessing compatibility.
+  num_workers: 0
+
+  # CUDA pinned memory is unnecessary for MPS.
+  pin_memory: False
+
+
+split:
+  criterion:
+    sce:
+      alpha: 0.1
+      beta: 1
+      num_classes: 10
+
+
+semi:
+  loader:
+    batch_size: 64
+
+    # Single-process DataLoader for macOS multiprocessing compatibility.
+    num_workers: 0
+
+    # CUDA pinned memory is unnecessary for MPS.
+    pin_memory: False
+
+  criterion:
+    mixmatch:
+      lambda_u: 15
+      rampup_length: 120
+
+  mixmatch:
+    train_iteration: 1024
+    temperature: 0.5
+    alpha: 0.75
+    num_classes: 10
+
+
+network:
+  resnet18_cifar:
+    num_classes: 10
+
+# Single-device Apple MPS training.
+sync_bn: False
+
+
+optimizer:
+  Adam:
+    lr: 0.002
+
+lr_scheduler: null
+
+num_epochs: 120
+
+
+criterion:
+  cross_entropy:
+    reduction: "mean"
+
+
+global:
+  # Stage 1
+  epoch_first: 60
+
+  # Stage 2
+  epoch_second: 90
+
+  # Stage 3
+  epoch_third: 120
+
+  # Initial trusted clean samples per class
+  seed_num: 10
+
+  # Selection fraction
+  epsilon: 0.5
+
+  # Stage-1 split update interval
+  t: 5
+
+  # Samples added per class
+  n: 10
+
+
+meta:
+  optimizer:
+    Adam:
+      lr: 0.015
+
+  criterion:
+    cross_entropy:
+      reduction: "mean"
+
+  epoch: 1
